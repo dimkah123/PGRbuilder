@@ -18,6 +18,7 @@
         generateRussianDeclensions,
         DECLENSION_TO_BASE,
     } from "$lib/utils/declensions.js";
+    import { sanitizeRichText, escapeHtmlText } from "$lib/utils/sanitize.js";
 
     let { value = $bindable("") } = $props();
 
@@ -306,7 +307,7 @@
     $effect(() => {
         if (editor && editor.innerHTML !== value) {
             if (value && editor.innerHTML === "") {
-                editor.innerHTML = value;
+                editor.innerHTML = sanitizeRichText(value);
             }
         }
     });
@@ -791,7 +792,7 @@
                 const text = node.textContent;
                 HIGHLIGHT_PATTERNS.lastIndex = 0;
                 const wrapper = document.createElement("span");
-                wrapper.innerHTML = text.replace(
+                wrapper.innerHTML = escapeHtmlText(text).replace(
                     HIGHLIGHT_PATTERNS,
                     (match) => {
                         const cleanMatch = match.endsWith(":")
@@ -1173,7 +1174,20 @@
     }
 
     function initialContent(node) {
-        if (value) node.innerHTML = value;
+        if (value) node.innerHTML = sanitizeRichText(value);
+    }
+
+    function handlePaste(e) {
+        e.preventDefault();
+        const html = e.clipboardData?.getData("text/html");
+        const plain = e.clipboardData?.getData("text/plain") || "";
+        if (html) {
+            const clean = sanitizeRichText(html);
+            document.execCommand("insertHTML", false, clean);
+        } else {
+            document.execCommand("insertText", false, plain);
+        }
+        handleInput();
     }
 </script>
 
@@ -1236,6 +1250,7 @@
         bind:this={editor}
         use:initialContent
         oninput={handleInput}
+        onpaste={handlePaste}
         onkeydown={handleEditorKeydown}
         role="textbox"
         tabindex="0"

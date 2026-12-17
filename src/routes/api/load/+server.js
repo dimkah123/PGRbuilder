@@ -1,9 +1,12 @@
 import { getTurso } from '$lib/server/db.js';
+import { isValidShortId } from '$lib/server/auth.js';
 import { json } from '@sveltejs/kit';
 
 export async function GET({ url }) {
     const id = url.searchParams.get('id');
-    if (!id) return json({ error: 'Missing id parameter' }, { status: 400 });
+    if (!isValidShortId(id)) {
+        return json({ error: 'Invalid or missing id parameter' }, { status: 400 });
+    }
 
     try {
         const turso = getTurso();
@@ -16,12 +19,19 @@ export async function GET({ url }) {
             return json({ error: 'Сборка не найдена' }, { status: 404 });
         }
 
-        return json({
-            data: result.rows[0].data,
-            ownerId: result.rows[0].ownerId
-        });
+        return json(
+            {
+                data: result.rows[0].data,
+                ownerId: result.rows[0].ownerId
+            },
+            {
+                headers: {
+                    'Cache-Control': 'no-store'
+                }
+            }
+        );
     } catch (error) {
         console.error('Load error:', error);
-        return json({ error: error.message }, { status: 500 });
+        return json({ error: 'Failed to load build' }, { status: 500 });
     }
 }

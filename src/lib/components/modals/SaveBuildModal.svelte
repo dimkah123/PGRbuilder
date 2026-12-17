@@ -7,6 +7,7 @@
     let isOpen = $state(false);
     let buildName = $state("");
     let isSaving = $state(false);
+    let isExporting = $state(false);
     let saveStatus = $state(null); // { success: boolean, message: string }
     let nameInput = $state();
 
@@ -52,11 +53,15 @@
         }
     }
 
-    function handlePngExport() {
-        if (onExport) {
-            onExport();
+    async function handlePngExport() {
+        if (!onExport || isExporting) return;
+        isExporting = true;
+        try {
+            await onExport();
+            close();
+        } finally {
+            isExporting = false;
         }
-        close();
     }
 </script>
 
@@ -130,9 +135,10 @@
                         <button
                             class="btn btn-png"
                             onclick={handlePngExport}
+                            disabled={isExporting || isSaving}
                             title={t("save_png")}
                         >
-                            PNG
+                            {isExporting ? "PNG..." : "PNG"}
                         </button>
                         <button
                             class="btn btn-save"

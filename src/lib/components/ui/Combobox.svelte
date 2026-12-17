@@ -22,6 +22,19 @@
     let selectedIndex = $state(-1);
     let inputElement;
 
+    function splitHighlight(text, query) {
+        if (!query) return [{ text, match: false }];
+        const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const regex = new RegExp(`(${escaped})`, "gi");
+        return text
+            .split(regex)
+            .filter((part) => part.length > 0)
+            .map((part) => ({
+                text: part,
+                match: part.toLowerCase() === query.toLowerCase(),
+            }));
+    }
+
     function handleInput(e) {
         value = e.target.value;
         if (!value && !showOnFocus) {
@@ -138,17 +151,9 @@
                         selectOption(opt);
                     }}
                 >
-                    {#if typeof opt === "string"}
-                        {@html opt.replace(
-                            new RegExp(`(${value})`, "gi"),
-                            "<strong>$1</strong>",
-                        )}
-                    {:else}
-                        {@html opt.label.replace(
-                            new RegExp(`(${value})`, "gi"),
-                            "<strong>$1</strong>",
-                        )}
-                    {/if}
+                    {#each splitHighlight(typeof opt === "string" ? opt : opt.label, value) as part}
+                        {#if part.match}<strong>{part.text}</strong>{:else}{part.text}{/if}
+                    {/each}
                 </div>
             {/each}
         </div>

@@ -1,37 +1,23 @@
 import { getTurso } from '$lib/server/db.js';
+import { authenticateUser, isValidShortId } from '$lib/server/auth.js';
 import { json } from '@sveltejs/kit';
 
 export async function POST({ request }) {
     try {
         const { shortId, googleToken, sessionToken } = await request.json();
 
-        if (!shortId || (!googleToken && !sessionToken)) {
+        if (!isValidShortId(shortId) || (!googleToken && !sessionToken)) {
             return json({ error: 'Missing required fields' }, { status: 400 });
         }
 
-        let ownerId = null;
-        if (sessionToken) {
-            const { validateSession } = await import('$lib/server/session.js');
-            ownerId = await validateSession(sessionToken);
-        } else if (googleToken) {
-            // Verify Token
-            const tokenRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${googleToken}`);
-            if (!tokenRes.ok) {
-                return json({ error: 'Invalid token' }, { status: 401 });
-            }
-            const tokenData = await tokenRes.json();
-            ownerId = tokenData.sub;
-        }
-
+        const ownerId = await authenticateUser({ sessionToken, googleToken });
         if (!ownerId) {
             return json({ error: 'Invalid token data or expired session' }, { status: 401 });
         }
 
         const turso = getTurso();
-
-        // Check ownership and delete in one go if possible, or check then delete
         const result = await turso.execute({
-            sql: "DELETE FROM builds WHERE shortId = ? AND ownerId = ?",
+            sql: 'DELETE FROM builds WHERE shortId = ? AND ownerId = ?',
             args: [shortId, ownerId]
         });
 
@@ -42,6 +28,6 @@ export async function POST({ request }) {
         return json({ success: true, message: 'Build deleted successfully' });
     } catch (error) {
         console.error('Delete error:', error);
-        return json({ error: error.message }, { status: 500 });
+        return json({ error: 'Failed to delete build' }, { status: 500 });
     }
 }

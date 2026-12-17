@@ -1,37 +1,39 @@
 import { getTurso } from '$lib/server/db.js';
+import { authenticateUser, isValidShortId, validateBuildData } from '$lib/server/auth.js';
 import { json } from '@sveltejs/kit';
 
 export async function POST({ request }) {
     try {
         const { shortId, editToken, data, googleToken, sessionToken } = await request.json();
 
-        if (!shortId || !data) {
-            return json({ error: 'Missing required fields' }, { status: 400 });
+        if (!isValidShortId(shortId)) {
+            return json({ error: 'Invalid build ID' }, { status: 400 });
         }
 
-        let ownerId = null;
-        if (sessionToken) {
-            const { validateSession } = await import('$lib/server/session.js');
-            ownerId = await validateSession(sessionToken);
-        } else if (googleToken) {
-            try {
-                const tokenRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${googleToken}`);
-                if (tokenRes.ok) {
-                    const tokenData = await tokenRes.json();
-                    ownerId = tokenData.sub;
-                }
-            } catch (e) {
-                console.error('Token verification failed', e);
-            }
+        const validation = validateBuildData(data);
+        if (!validation.valid) {
+            return json({ error: validation.error }, { status: validation.status });
+        }
+
+        const ownerId = await authenticateUser({ sessionToken, googleToken });
+        const hasEditToken = typeof editToken === 'string' && editToken.length > 0 && editToken.length <= 256;
+
+        if (!ownerId && !hasEditToken) {
+            return json({ error: 'Доступ запрещен: вы не владелец этой сборки' }, { status: 403 });
         }
 
         const turso = getTurso();
         let result;
 
-        if (ownerId) {
+        if (ownerId && hasEditToken) {
             result = await turso.execute({
                 sql: "UPDATE builds SET data = ?, lastUpdated = datetime('now') WHERE shortId = ? AND (editToken = ? OR ownerId = ?)",
-                args: [data, shortId, editToken || '', ownerId]
+                args: [data, shortId, editToken, ownerId]
+            });
+        } else if (ownerId) {
+            result = await turso.execute({
+                sql: "UPDATE builds SET data = ?, lastUpdated = datetime('now') WHERE shortId = ? AND ownerId = ?",
+                args: [data, shortId, ownerId]
             });
         } else {
             result = await turso.execute({
@@ -47,6 +49,6 @@ export async function POST({ request }) {
         return json({ success: true, message: 'Сборка обновлена' });
     } catch (error) {
         console.error('Update error:', error);
-        return json({ error: error.message }, { status: 500 });
+        return json({ error: 'Failed to update build' }, { status: 500 });
     }
 }

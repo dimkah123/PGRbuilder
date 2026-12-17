@@ -1,35 +1,29 @@
 import { getTurso } from '$lib/server/db.js';
+import { isAdminRequest } from '$lib/server/auth.js';
 import { json } from '@sveltejs/kit';
 
-export async function GET(event) {
-    return runMigration();
-}
+export async function POST({ request }) {
+    if (!isAdminRequest(request)) {
+        return json({ error: 'Forbidden' }, { status: 403 });
+    }
 
-export async function POST(event) {
-    return runMigration();
-}
-
-async function runMigration() {
     try {
         const turso = getTurso();
 
-        // 1. Check if column exists or just add it to builds
-        let message1 = "";
+        let message1 = '';
         try {
-            await turso.execute("ALTER TABLE builds ADD COLUMN ownerId TEXT");
-            message1 = "Successfully added ownerId column.";
+            await turso.execute('ALTER TABLE builds ADD COLUMN ownerId TEXT');
+            message1 = 'Successfully added ownerId column.';
         } catch (e) {
             if (e.message && e.message.includes('duplicate column')) {
-                message1 = "Column ownerId already exists.";
+                message1 = 'Column ownerId already exists.';
             } else if (e.message && e.message.includes('no such table')) {
-                // Ignore if table builds doesn't exist yet, assumed it does
-                console.log("builds table missing");
+                console.log('builds table missing');
             } else {
                 throw e;
             }
         }
 
-        // 2. Create users table
         await turso.execute(`
             CREATE TABLE IF NOT EXISTS users (
                 id TEXT PRIMARY KEY,
@@ -40,7 +34,6 @@ async function runMigration() {
             )
         `);
 
-        // 3. Create sessions table
         await turso.execute(`
             CREATE TABLE IF NOT EXISTS sessions (
                 id TEXT PRIMARY KEY,
@@ -49,17 +42,21 @@ async function runMigration() {
             )
         `);
 
+        await turso.execute(`
+            CREATE INDEX IF NOT EXISTS idx_builds_owner ON builds (ownerId, lastUpdated DESC)
+        `);
+
         return json({
-            message: "Migration completed.",
+            message: 'Migration completed.',
             details: {
                 builds: message1,
-                users: "Created/verified users table",
-                sessions: "Created/verified sessions table"
+                users: 'Created/verified users table',
+                sessions: 'Created/verified sessions table',
+                indexes: 'Created/verified idx_builds_owner'
             }
         });
-
     } catch (error) {
         console.error('Migration error:', error);
-        return json({ error: error.message }, { status: 500 });
+        return json({ error: 'Migration failed' }, { status: 500 });
     }
 }

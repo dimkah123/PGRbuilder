@@ -116,7 +116,7 @@ export async function loadFromUrl() {
 
     if (id) {
         try {
-            const response = await fetch(`${API_BASE}/load?id=${id}`);
+            const response = await fetch(`${API_BASE}/load?id=${encodeURIComponent(id)}`);
             if (!response.ok) {
                 if (response.status === 404) alert(t('msg_not_found').replace('{id}', id));
                 else throw new Error('Load failed: ' + response.status);

@@ -1,19 +1,21 @@
 import { getTurso } from '$lib/server/db.js';
+import { GOOGLE_CLIENT_ID } from '$lib/server/auth.js';
 import { json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 
-const CLIENT_ID = '64823134414-44hmn7s4ro6bhdu9ub82a5gi092pq0nj.apps.googleusercontent.com';
-
 export async function POST({ request }) {
     try {
-        const { sessionToken } = await request.json();
-        if (!sessionToken) return json({ error: 'No session token provided' }, { status: 400 });
+        const body = await request.json();
+        const sessionToken = body?.sessionToken;
+        if (typeof sessionToken !== 'string' || sessionToken.length === 0 || sessionToken.length > 256) {
+            return json({ error: 'No session token provided' }, { status: 400 });
+        }
 
         const turso = getTurso();
 
-        // Find session
+        // Find session and verify expiration
         const sessionResult = await turso.execute({
-            sql: 'SELECT userId FROM sessions WHERE id = ?',
+            sql: 'SELECT userId, expiresAt FROM sessions WHERE id = ?',
             args: [sessionToken]
         });
 
@@ -21,7 +23,14 @@ export async function POST({ request }) {
             return json({ error: 'Invalid session' }, { status: 401 });
         }
 
-        const userId = sessionResult.rows[0].userId;
+        const { userId, expiresAt: currentExpiresAt } = sessionResult.rows[0];
+        if (Date.now() > Number(currentExpiresAt)) {
+            await turso.execute({
+                sql: 'DELETE FROM sessions WHERE id = ?',
+                args: [sessionToken]
+            }).catch(() => {});
+            return json({ error: 'Session expired' }, { status: 401 });
+        }
 
         // Find refresh token for user
         const userResult = await turso.execute({
@@ -35,12 +44,12 @@ export async function POST({ request }) {
 
         const refreshToken = userResult.rows[0].refreshToken;
 
-        // Request new access token from Google
+        // Verify refresh token is still valid with Google
         const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams({
-                client_id: CLIENT_ID,
+                client_id: GOOGLE_CLIENT_ID,
                 client_secret: env.GOOGLE_CLIENT_SECRET,
                 refresh_token: refreshToken,
                 grant_type: 'refresh_token'
@@ -49,23 +58,20 @@ export async function POST({ request }) {
 
         const tokenData = await tokenRes.json();
         if (!tokenRes.ok) {
-            console.error("Token Refresh Error:", tokenData);
-            return json({ error: tokenData.error_description || 'Refresh failed' }, { status: 401 });
+            console.error('Token Refresh Error:', tokenData);
+            return json({ error: 'Session refresh failed' }, { status: 401 });
         }
 
-        const { access_token, id_token } = tokenData;
-
         // Extend session validity
-        const expiresAt = Date.now() + 30 * 24 * 60 * 60 * 1000; // Extend by 30 days
+        const newExpiresAt = Date.now() + 30 * 24 * 60 * 60 * 1000; // Extend by 30 days
         await turso.execute({
             sql: 'UPDATE sessions SET expiresAt = ? WHERE id = ?',
-            args: [expiresAt, sessionToken]
+            args: [newExpiresAt, sessionToken]
         });
 
         return json({
             message: 'Session refreshed',
-            sessionToken: sessionToken,
-            googleAccessToken: access_token,
+            sessionToken,
             userProfile: {
                 id: userId,
                 name: userResult.rows[0].name,
@@ -73,9 +79,8 @@ export async function POST({ request }) {
                 picture: userResult.rows[0].picture
             }
         });
-
     } catch (e) {
         console.error('Refresh Token Error:', e);
-        return json({ error: e.message }, { status: 500 });
+        return json({ error: 'Internal server error' }, { status: 500 });
     }
 }
