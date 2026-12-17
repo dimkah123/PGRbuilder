@@ -273,6 +273,7 @@
         role="button"
         tabindex="0"
     >
+        <span class="mem-slot-num">{slotIndex + 1}</span>
         {#if memImg}
             <img
                 class="mem-img"

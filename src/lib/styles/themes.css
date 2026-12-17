@@ -32,6 +32,13 @@
     border-color: #ccc !important;
 }
 
+.light-theme .mem-slot-num {
+    background: rgba(255, 255, 255, 0.92);
+    border-right-color: #ccc;
+    border-bottom-color: #ccc;
+    color: #222;
+}
+
 /* Left Panel Background */
 .light-theme .left-panel {
     background-color: var(--panel-bg) !important;

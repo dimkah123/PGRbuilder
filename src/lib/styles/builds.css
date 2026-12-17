@@ -160,6 +160,23 @@
     user-select: none;
 }
 
+.mem-slot-num {
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: rgba(0, 0, 0, 0.85);
+    border-right: 1px solid #333;
+    border-bottom: 1px solid #333;
+    color: #e5e5e5;
+    font-family: var(--font-tech);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    padding: 2px 5px;
+    z-index: 5;
+    pointer-events: none;
+}
+
 .mem-box:hover {
     border-color: #444;
 }
