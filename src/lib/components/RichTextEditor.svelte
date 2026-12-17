@@ -97,6 +97,10 @@
         "War Zone",
         "WZ",
         "PPC",
+        "SS3",
+        "SS6",
+        "SS3-6",
+        "SSS",
     ];
 
     // Count how many frames each character name has
@@ -114,8 +118,8 @@
         if (c.enFrame) charTerms.add(c.enFrame);
         if (c.frame) charTerms.add(c.frame);
         // Combined "Name: Frame" variants (what players actually reference)
-        if (c.enName && c.enFrame) charTerms.add(`${c.enName}: ${c.enFrame}`);
-        if (c.name && c.frame) charTerms.add(`${c.name}: ${c.frame}`);
+        if (c.enName && c.enFrame && c.enName !== c.enFrame) charTerms.add(`${c.enName}: ${c.enFrame}`);
+        if (c.name && c.frame && c.name !== c.frame) charTerms.add(`${c.name}: ${c.frame}`);
         // Only add bare name if character has exactly 1 frame
         if (c.enName && enNameCount[c.enName] === 1) charTerms.add(c.enName);
         if (c.name && ruNameCount[c.name] === 1) charTerms.add(c.name);
@@ -199,8 +203,74 @@
         ...STATIC_TERMS, // Includes War Zone, WZ, PPC via previous edit
     ];
 
+    // Generate rank terms dynamically (S, SS, SSS, SS1-9, SS3-6, SSS3-6, etc.)
+    const rankTerms = new Set();
+    rankTerms.add("S");
+    rankTerms.add("SS");
+    rankTerms.add("SSS");
+    rankTerms.add("S+");
+    rankTerms.add("SS+");
+    rankTerms.add("SSS+");
+    rankTerms.add("С+");
+    rankTerms.add("СС");
+    rankTerms.add("СС+");
+    rankTerms.add("ССС");
+    rankTerms.add("ССС+");
+
+    for (let d = 0; d <= 9; d++) {
+        rankTerms.add(`SS${d}`);
+        rankTerms.add(`СС${d}`);
+        rankTerms.add(`SS${d}+`);
+        rankTerms.add(`СС${d}+`);
+        rankTerms.add(`SSS${d}`);
+        rankTerms.add(`ССС${d}`);
+        rankTerms.add(`SSS${d}+`);
+        rankTerms.add(`ССС${d}+`);
+        if (d <= 5) {
+            rankTerms.add(`S${d}`);
+            rankTerms.add(`С${d}`);
+            rankTerms.add(`S${d}+`);
+            rankTerms.add(`С${d}+`);
+        }
+    }
+
+    for (let d1 = 0; d1 <= 9; d1++) {
+        for (let d2 = 0; d2 <= 9; d2++) {
+            if (d1 !== d2) {
+                rankTerms.add(`SS${d1}-${d2}`);
+                rankTerms.add(`СС${d1}-${d2}`);
+                rankTerms.add(`SS${d1}-SS${d2}`);
+                rankTerms.add(`СС${d1}-СС${d2}`);
+                rankTerms.add(`SSS${d1}-${d2}`);
+                rankTerms.add(`ССС${d1}-${d2}`);
+                rankTerms.add(`SSS${d1}-SSS${d2}`);
+                rankTerms.add(`ССС${d1}-ССС${d2}`);
+                if (d1 <= 5 && d2 <= 5) {
+                    rankTerms.add(`S${d1}-${d2}`);
+                    rankTerms.add(`С${d1}-${d2}`);
+                    rankTerms.add(`S${d1}-S${d2}`);
+                    rankTerms.add(`С${d1}-С${d2}`);
+                }
+            }
+        }
+    }
+
+    const crossRanges = [
+        "S-SS", "SS-SSS", "SSS-SSS+", "S-SSS", "SS-SSS+",
+        "С-СС", "СС-ССС", "ССС-ССС+", "С-ССС", "СС-ССС+",
+        "SS3-SSS", "SS6-SSS", "СС3-ССС", "СС6-ССС",
+        "SS3-SSS3", "SS6-SSS3", "SS6-SSS6",
+        "СС3-ССС3", "СС6-ССС3", "СС6-ССС6",
+        "S5-SS3", "S5-SS", "С5-СС3", "С5-СС"
+    ];
+    crossRanges.forEach((r) => rankTerms.add(r));
+
+    const rankTermsList = Array.from(rankTerms);
+    const rankTermsLowerSet = new Set(rankTermsList.map((t) => t.toLowerCase()));
+
     const baseSet = new Set([
         ...explicitTerms,
+        ...rankTermsList,
         ...termKeys,
         ...charNames,
         ...charTerms,
@@ -671,8 +741,26 @@
         existing.forEach((span) => {
             const text = span.textContent;
 
-            // If empty or doesn't match the pattern fully anymore, unwrap
-            if (!text || !HIGHLIGHT_ONLY.test(text)) {
+            let isAdjacentToToken = false;
+            const next = span.nextSibling;
+            const prev = span.previousSibling;
+            if (next) {
+                if (next.nodeType === 3 && /^[0-9a-zA-Zа-яА-ЯёЁ\+\-]/.test(next.textContent)) {
+                    isAdjacentToToken = true;
+                } else if (next.nodeType === 1 && next.classList && (next.classList.contains("rank-highlight") || next.classList.contains("affix-highlight"))) {
+                    isAdjacentToToken = true;
+                }
+            }
+            if (prev) {
+                if (prev.nodeType === 3 && /[0-9a-zA-Zа-яА-ЯёЁ\+\-]$/.test(prev.textContent)) {
+                    isAdjacentToToken = true;
+                } else if (prev.nodeType === 1 && prev.classList && (prev.classList.contains("rank-highlight") || prev.classList.contains("affix-highlight"))) {
+                    isAdjacentToToken = true;
+                }
+            }
+
+            // If empty or doesn't match the pattern fully anymore, or is adjacent to continuation text, unwrap
+            if (!text || !HIGHLIGHT_ONLY.test(text) || isAdjacentToToken) {
                 // If it's just empty, remove it completely
                 if (!text) {
                     span.remove();
@@ -682,6 +770,10 @@
                 changed = true;
             }
         });
+
+        if (changed) {
+            temp.normalize();
+        }
 
         // 3. Wrap new matches (Now consolidated)
         const walk = (node) => {
@@ -711,47 +803,54 @@
                         const lowerBase = baseTxt.toLowerCase();
                         const lowerMatch = cleanMatch.toLowerCase();
 
-                        const isChar = CHAR_DATABASE.some((c) => {
-                            return (
-                                (c.name &&
-                                    (c.name.toLowerCase() === lowerMatch ||
-                                        c.name.toLowerCase() === lowerBase)) ||
-                                (c.enName &&
-                                    (c.enName.toLowerCase() === lowerMatch ||
-                                        c.enName.toLowerCase() === lowerBase)) ||
-                                (c.frame &&
-                                    (c.frame.toLowerCase() === lowerMatch ||
-                                        c.frame.toLowerCase() === lowerBase)) ||
-                                (c.enFrame &&
-                                    (c.enFrame.toLowerCase() === lowerMatch ||
-                                        c.enFrame.toLowerCase() === lowerBase)) ||
-                                (c.name &&
-                                    c.frame &&
-                                    (`${c.name}: ${c.frame}`.toLowerCase() ===
-                                        lowerMatch ||
-                                        `${c.name}: ${c.frame}`.toLowerCase() ===
-                                            lowerBase)) ||
-                                (c.enName &&
-                                    c.enFrame &&
-                                    (`${c.enName}: ${c.enFrame}`.toLowerCase() ===
-                                        lowerMatch ||
-                                        `${c.enName}: ${c.enFrame}`.toLowerCase() ===
-                                            lowerBase)) ||
-                                (c.name &&
-                                    c.enFrame &&
-                                    (`${c.name}: ${c.enFrame}`.toLowerCase() ===
-                                        lowerMatch ||
-                                        `${c.name}: ${c.enFrame}`.toLowerCase() ===
-                                            lowerBase)) ||
-                                (c.enName &&
-                                    c.frame &&
-                                    (`${c.enName}: ${c.frame}`.toLowerCase() ===
-                                        lowerMatch ||
-                                        `${c.enName}: ${c.frame}`.toLowerCase() ===
-                                            lowerBase))
-                            );
-                        });
+                        const isRank =
+                            rankTermsLowerSet.has(lowerMatch) ||
+                            rankTermsLowerSet.has(lowerBase);
+
+                        const isChar =
+                            !isRank &&
+                            CHAR_DATABASE.some((c) => {
+                                return (
+                                    (c.name &&
+                                        (c.name.toLowerCase() === lowerMatch ||
+                                            c.name.toLowerCase() === lowerBase)) ||
+                                    (c.enName &&
+                                        (c.enName.toLowerCase() === lowerMatch ||
+                                            c.enName.toLowerCase() === lowerBase)) ||
+                                    (c.frame &&
+                                        (c.frame.toLowerCase() === lowerMatch ||
+                                            c.frame.toLowerCase() === lowerBase)) ||
+                                    (c.enFrame &&
+                                        (c.enFrame.toLowerCase() === lowerMatch ||
+                                            c.enFrame.toLowerCase() === lowerBase)) ||
+                                    (c.name &&
+                                        c.frame &&
+                                        (`${c.name}: ${c.frame}`.toLowerCase() ===
+                                            lowerMatch ||
+                                            `${c.name}: ${c.frame}`.toLowerCase() ===
+                                                lowerBase)) ||
+                                    (c.enName &&
+                                        c.enFrame &&
+                                        (`${c.enName}: ${c.enFrame}`.toLowerCase() ===
+                                            lowerMatch ||
+                                            `${c.enName}: ${c.enFrame}`.toLowerCase() ===
+                                                lowerBase)) ||
+                                    (c.name &&
+                                        c.enFrame &&
+                                        (`${c.name}: ${c.enFrame}`.toLowerCase() ===
+                                            lowerMatch ||
+                                            `${c.name}: ${c.enFrame}`.toLowerCase() ===
+                                                lowerBase)) ||
+                                    (c.enName &&
+                                        c.frame &&
+                                        (`${c.enName}: ${c.frame}`.toLowerCase() ===
+                                            lowerMatch ||
+                                            `${c.enName}: ${c.frame}`.toLowerCase() ===
+                                                lowerBase))
+                                );
+                            });
                         const isMemory =
+                            !isRank &&
                             !isChar &&
                             MEMORY_DATABASE.some(
                                 (m) =>
@@ -759,6 +858,7 @@
                                     m.name.toLowerCase() === lowerBase,
                             );
                         const isTerm =
+                            !isRank &&
                             !isChar &&
                             !isMemory &&
                             Object.keys(TERMINOLOGY_DB).some(
@@ -1405,10 +1505,16 @@
                 <div class="tooltip-inner">
                     <div class="tooltip-portrait">
                         <img
-                            src={ASSET_MAP[
-                                tooltip.data.enFrame?.toLowerCase() ||
-                                    tooltip.data.frame?.toLowerCase()
-                            ]}
+                            src={CHARACTER_IMAGES.find(
+                                (i) =>
+                                    i.frame.toLowerCase() ===
+                                    (tooltip.data.enFrame?.toLowerCase() ||
+                                        tooltip.data.frame?.toLowerCase()),
+                            )?.file ||
+                                ASSET_MAP[
+                                    tooltip.data.enFrame?.toLowerCase() ||
+                                        tooltip.data.frame?.toLowerCase()
+                                ]}
                             alt={tooltip.data.name}
                         />
                     </div>
@@ -1427,11 +1533,14 @@
                                     </div>
                                 {/if}
                             </div>
-                            <div class="tooltip-frame">
-                                {appState.lang === "en"
-                                    ? tooltip.data.enFrame || tooltip.data.frame
-                                    : tooltip.data.frame}
-                            </div>
+                            {#if tooltip.data.frame}
+                                <div class="tooltip-frame">
+                                    {appState.lang === "en"
+                                        ? tooltip.data.enFrame ||
+                                          tooltip.data.frame
+                                        : tooltip.data.frame}
+                                </div>
+                            {/if}
                         </div>
 
                         <div class="tooltip-rows">

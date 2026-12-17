@@ -11,7 +11,7 @@
     let nameOptions = $derived(
         CHAR_DATABASE.map((c) => {
             const isEn = appState.lang === "en";
-            const frameDisplay = isEn ? c.enFrame || c.frame : c.frame;
+            const frameDisplay = c.frame ? (isEn ? c.enFrame || c.frame : c.frame) : "";
             const nameDisplay = isEn ? c.enName || c.name : c.name;
             return {
                 label: frameDisplay
@@ -26,7 +26,7 @@
     let frameOptions = $derived(
         CHAR_DATABASE.map((c) => {
             const isEn = appState.lang === "en";
-            const frameDisplay = isEn ? c.enFrame || c.frame : c.frame;
+            const frameDisplay = c.frame ? (isEn ? c.enFrame || c.frame : c.frame) : "";
             const nameDisplay = isEn ? c.enName || c.name : c.name;
             return {
                 label: frameDisplay
@@ -79,7 +79,7 @@
                 name="frame-name"
                 class="frame-name-input"
                 bind:value={appState.frame}
-                placeholder={t("frame")}
+                placeholder={appState.char ? "" : t("frame")}
                 options={frameOptions}
                 onSelect={onFrameSelect}
                 showOnFocus={false}

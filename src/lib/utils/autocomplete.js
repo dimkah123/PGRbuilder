@@ -6,7 +6,7 @@ export function fillCharacterData(charEntry) {
 
     const isEn = appState.lang === "en";
     appState.char = isEn ? charEntry.enName || charEntry.name : charEntry.name;
-    appState.frame = isEn ? charEntry.enFrame || charEntry.frame : charEntry.frame;
+    appState.frame = charEntry.frame ? (isEn ? charEntry.enFrame || charEntry.frame : charEntry.frame) : '';
     appState.enFrame = charEntry.enFrame;
     appState.rank = charEntry.rank || 'SSS+';
 
@@ -67,9 +67,9 @@ export function getSuggestions(query, type) {
         ).map(c => {
             const isEn = appState.lang === "en";
             const name = isEn ? c.enName || c.name : c.name;
-            const frame = isEn ? c.enFrame || c.frame : c.frame;
+            const frame = c.frame ? (isEn ? c.enFrame || c.frame : c.frame) : "";
             return {
-                label: `${name}: ${frame}`,
+                label: frame ? `${name}: ${frame}` : name,
                 value: frame,
                 data: c
             };

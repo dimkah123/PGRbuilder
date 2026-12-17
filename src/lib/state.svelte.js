@@ -133,7 +133,7 @@ class AppState {
             );
             if (dbEntry) {
                 this.char = isEn ? dbEntry.enName || dbEntry.name : dbEntry.name;
-                this.frame = isEn ? dbEntry.enFrame || dbEntry.frame : dbEntry.frame;
+                this.frame = dbEntry.frame ? (isEn ? dbEntry.enFrame || dbEntry.frame : dbEntry.frame) : '';
             }
         }
 
@@ -293,7 +293,7 @@ class AppState {
             v: 2, // version
             l: this.lang === 'ru' ? 0 : 1,
             gt: this.title, // Global Title
-            c: CHAR_DATABASE.findIndex(c => c.enFrame === this.enFrame || c.frame === this.frame),
+            c: CHAR_DATABASE.findIndex(c => (this.enFrame && c.enFrame === this.enFrame) || (this.frame && c.frame === this.frame)),
             r: RANK_OPTIONS.indexOf(this.rank),
             w: this.weaponReal || this.weapon,
             a: findLocalizedKey(ELEMENT_NAMES, this.affix) || this.affix,
@@ -324,7 +324,7 @@ class AppState {
             if (charEntry) {
                 const isEn = this.lang === 'en';
                 this.char = isEn ? charEntry.enName || charEntry.name : charEntry.name;
-                this.frame = isEn ? charEntry.enFrame || charEntry.frame : charEntry.frame;
+                this.frame = charEntry.frame ? (isEn ? charEntry.enFrame || charEntry.frame : charEntry.frame) : '';
                 this.enFrame = charEntry.enFrame;
                 this.element = ELEMENT_NAMES[this.lang][findLocalizedKey(ELEMENT_NAMES, charEntry.element)] || charEntry.element;
                 this._class = CLASS_NAMES[this.lang][findLocalizedKey(CLASS_NAMES, charEntry.class)] || charEntry.class;

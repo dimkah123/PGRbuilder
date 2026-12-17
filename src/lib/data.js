@@ -78,7 +78,8 @@ export const CHARACTER_IMAGES = [
     { frame: "Lacrimosa", file: "Image/Characters/Coating-Lacrimosa-Generic.webp" },
     { frame: "Effulgence", file: "Image/Characters/Coating-Effulgence-Generic.webp" },
     { frame: "Anabasis", file: "Image/Characters/Character-Anabasis-Portrait.webp" },
-    { frame: "Fortunaster", file: "Image/Characters/Character-Fortunaster-Portrait.webp" }
+    { frame: "Fortunaster", file: "Image/Characters/Character-Fortunaster-Portrait.webp" },
+    { frame: "Chaos", file: "Image/Characters/Character-Chaos-Portrait.webp" }
 ];
 
 export const ROSTER_REDIRECTS = {
@@ -172,6 +173,7 @@ export const CLASS_NAMES = {
         "disruption": "Дезинтегратор",
         "breaker": "Брейкер",
         "overlinker": "Оверлинкер",
+        "originator": "Оригинатор",
         "-": "-"
     },
     en: {
@@ -184,6 +186,7 @@ export const CLASS_NAMES = {
         "disruption": "Disruption",
         "breaker": "Breaker",
         "overlinker": "Overlinker",
+        "originator": "Originator",
         "-": "-"
     }
 };
@@ -199,7 +202,8 @@ export const CLASS_IMAGES = {
     "tank": "Image/Classes/Tank.webp",
     "uniframe": "Image/Classes/Uniframe.webp",
     "vanguard": "Image/Classes/Vanguard.webp",
-    "overlinker": "Image/Classes/Overlinker.webp"
+    "overlinker": "Image/Classes/Overlinker.webp",
+    "originator": "Image/Classes/Originator.webp"
 };
 
 export const WEAPON_IMAGES = {
@@ -305,7 +309,8 @@ export const WEAPON_IMAGES = {
     "start of niflheim": "Image/Weapons/Start of Niflheim.webp",
     "unforsaken beacon": "Image/Weapons/Unforsaken Beacon.webp",
     "edges of the twisted ribbon": "Image/Weapons/Edgesofthe Twisted Ribbon.webp",
-    "edgesofthe twisted ribbon": "Image/Weapons/Edgesofthe Twisted Ribbon.webp"
+    "edgesofthe twisted ribbon": "Image/Weapons/Edgesofthe Twisted Ribbon.webp",
+    "atropos' verdict": "Image/Weapons/Atropos' Verdict.webp"
 };
 
 export const CUB_IMAGES = {
@@ -347,7 +352,9 @@ export const CUB_IMAGES = {
     "grand duke": "Image/CUB/Grand Duke.webp",
     "patrick": "Image/CUB/Patrick.webp",
     "kelpie": "Image/CUB/Kelpie.webp",
-    "vulpecula": "Image/CUB/Vulpecula.webp"
+    "vulpecula": "Image/CUB/Vulpecula.webp",
+    "tyammat": "Image/CUB/Tyammat.webp",
+    "tiamat": "Image/CUB/Tyammat.webp"
 };
 
 export const MEMORY_6STAR = [
@@ -359,7 +366,7 @@ export const MEMORY_6STAR = [
     "Patton", "Philip II", "Poincare", "Seraphine", "Shakespeare",
     "Signa", "Sothoth", "Tifa", "Turing", "Unimate", "Wilde", "Joanna", "Nimue", "Bunsen",
     "Feynman", "Bulgakov", "Pavlichenko", "Clusius", "Cogito", "Santiago",
-    "Pesanteur", "Mousme"
+    "Pesanteur", "Mousme", "Chaos"
 ];
 
 export const MEMORY_5STAR = [
@@ -441,6 +448,23 @@ export const MEMORY_DATABASE = [
                 ru: "Удваивает урон, наносимый Red Dwarf's Gaze, Brown Dwarf's Monologue, Blue Dwarf's Tears и Ribbon Circuit. Кроме того, получаемая энергия Light-Catching от Dust Coalescence и Astral Oath удваивается."
             }
         }
+    },
+    {
+        name: "Chaos",
+        hp: 1491,
+        crit: 66,
+        atk: 132,
+        def: 223,
+        effects: {
+            twoPiece: {
+                en: "ATK increases by 5% and Nihil DMG increases by 5%.",
+                ru: "АТК увеличивается на 5%, урон Нихил увеличивается на 5%."
+            },
+            fourPiece: {
+                en: "Pinging Signal Orbs grants 50% more Prayer Value and Glory Value. The follow-up attacks of One with All gain 36% more Base DMG.",
+                ru: "Запуск сигнальных орбов даёт на 50% больше Prayer Value и Glory Value. Дополнительные атаки One with All получают на 36% больше базового урона."
+            }
+        }
     }
 ];
 
@@ -506,7 +530,9 @@ export const MEMORY_IMAGES = {
     "santiago": "Image/Memories/Memory-Santiago-Icon-1.webp",
     "pesanteur": "Image/Memories/Memory-Pesanteur-Icon-1.webp",
     "mousme": "Image/Memories/Memory-Mousme-Icon-1.webp",
-    "Mousme": "Image/Memories/Memory-Mousme-Icon-1.webp"
+    "Mousme": "Image/Memories/Memory-Mousme-Icon-1.webp",
+    "chaos": "Image/Memories/Memory-Chaos-Icon-1.webp",
+    "Chaos": "Image/Memories/Memory-Chaos-Icon-1.webp"
 };
 
 export const TERMINOLOGY_DB = {
@@ -2043,13 +2069,28 @@ export const CHAR_DATABASE = [
         weapon: "Edges of the Twisted Ribbon",
         affix: "Glaciation",
         cub: "Vulpecula"
+    },
+    {
+        name: "Хаос",
+        enName: "Chaos",
+        frame: "",
+        enFrame: "Chaos",
+        rank: "S",
+        element: "Нихил",
+        class: "Оригинатор",
+        weapon: "Atropos' Verdict",
+        affix: "Дезинтеграция",
+        cub: "Tyammat"
     }
 ];
 
 export const ASSET_MAP = {};
 
 
-// Populate Asset Map
+// Populate Asset Map (Memories first so matching character portraits take precedence)
+for (let key in MEMORY_IMAGES) {
+    ASSET_MAP[key.toLowerCase()] = MEMORY_IMAGES[key];
+}
 for (let img of CHARACTER_IMAGES) {
     ASSET_MAP[img.frame.toLowerCase()] = img.file;
 }
@@ -2064,9 +2105,6 @@ for (let key in WEAPON_IMAGES) {
 }
 for (let key in CUB_IMAGES) {
     ASSET_MAP[key.toLowerCase()] = CUB_IMAGES[key];
-}
-for (let key in MEMORY_IMAGES) {
-    ASSET_MAP[key.toLowerCase()] = MEMORY_IMAGES[key];
 }
 
 // Map localized terms to Asset Keys automatically
@@ -2126,4 +2164,6 @@ export const CLASS_TO_PREFIX = {
     'Breaker': 'BA',
     'Оверлинкер': 'HE',
     'Overlinker': 'HE',
+    'Оригинатор': 'AT',
+    'Originator': 'AT',
 };

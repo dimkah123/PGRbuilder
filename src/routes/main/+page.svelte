@@ -2,7 +2,7 @@
     import { onMount } from "svelte";
     import { appState } from "$lib/state.svelte.js";
     import { t } from "$lib/i18n.js";
-    import { CHAR_DATABASE, ROSTER_REDIRECTS } from "$lib/data.js";
+    import { CHAR_DATABASE, CHARACTER_IMAGES, ROSTER_REDIRECTS } from "$lib/data.js";
     import { preloadCriticalImages } from "$lib/utils/image-preloader.js";
     import Sidebar from "$lib/components/Sidebar.svelte";
     import ProfileModal from "$lib/components/modals/ProfileModal.svelte";
@@ -128,6 +128,7 @@
                     Observer: "Наблюдатель",
                     Breaker: "Брейкер",
                     Overlinker: "Оверлинкер",
+                    Originator: "Оригинатор",
                 };
                 if (char.class !== clMap[filterClass]) return false;
             }
@@ -222,7 +223,8 @@
         "Helentain: Lacrimosa",
         "Karenina: Effulgence",
         "Adelyda: Anabasis",
-        "Leia: Fortunaster"
+        "Leia: Fortunaster",
+        "Chaos"
     ];
 
     // Build head icon path from frame name (or enName for collabs with no frame)
@@ -237,6 +239,10 @@
     onMount(() => {
         // Load real characters from CHAR_DATABASE
         const rawRoster = CHAR_DATABASE.map((char, index) => {
+            const portraitKey = (char.enFrame || char.enName || "").toLowerCase();
+            const portraitEntry = CHARACTER_IMAGES.find(
+                (img) => img.frame.toLowerCase() === portraitKey,
+            );
             return {
                 id: index,
                 name: char.name, // RU name
@@ -248,6 +254,7 @@
                 element: char.element,
                 affix: char.affix || null,
                 avatar: getHeadIcon(char.enFrame, char.enName),
+                portrait: portraitEntry ? `/${portraitEntry.file}` : "",
             };
         });
 
@@ -479,6 +486,13 @@
                                 onclick={() => (filterClass = "Overlinker")}
                                 >{t("filter_overlinker")}</button
                             >
+                            <button
+                                class="filter-opt {filterClass === 'Originator'
+                                    ? 'active'
+                                    : ''}"
+                                onclick={() => (filterClass = "Originator")}
+                                >{t("filter_originator")}</button
+                            >
                         </div>
                         <div class="filter-group">
                             <span class="filter-label">{t("affix")}</span>
@@ -615,6 +629,20 @@
                                         src={char.avatar}
                                         alt={char.enFrame}
                                         class="char-avatar-img"
+                                        onerror={(e) => {
+                                            if (
+                                                char.portrait &&
+                                                !e.currentTarget.dataset
+                                                    .fallbackApplied
+                                            ) {
+                                                e.currentTarget.dataset.fallbackApplied =
+                                                    "1";
+                                                e.currentTarget.src =
+                                                    char.portrait;
+                                                e.currentTarget.style.objectPosition =
+                                                    "center top";
+                                            }
+                                        }}
                                     />
                                 {/if}
                             </div>
@@ -625,9 +653,11 @@
                                         : char.enName}
                                 </div>
                                 <div class="char-frame">
-                                    {appState.lang === "ru"
-                                        ? char.frame
-                                        : char.enFrame}
+                                    {char.frame
+                                        ? appState.lang === "ru"
+                                            ? char.frame
+                                            : char.enFrame
+                                        : ""}
                                 </div>
                             </div>
                         </a>

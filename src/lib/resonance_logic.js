@@ -41,7 +41,9 @@ export const CLASS_TO_PREFIX = {
     'Оверлинкер': 'HE',
     'Overlinker': 'HE',
     'Брейкер': 'BA',
-    'Breaker': 'BA'
+    'Breaker': 'BA',
+    'Оригинатор': 'AT',
+    'Originator': 'AT'
 };
 
 let activeWeaponResBox = null;
