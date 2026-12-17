@@ -15,7 +15,7 @@
     let memName = $derived(appState.builds[buildIndex]?.mems[slotIndex] || "");
     let memImg = $derived(
         memName && MEMORY_NAMES.includes(memName)
-            ? `Image/Memories/Memory-${memName}-Icon-${(slotIndex % 3) + 1}.webp`
+            ? `Image/Memories/${memName}-${(slotIndex % 3) + 1}.webp`
             : "",
     );
 

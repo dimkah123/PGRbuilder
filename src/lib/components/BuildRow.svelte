@@ -120,7 +120,7 @@
             <div class="mem-box">
                 {#if build.harm && MEMORY_NAMES.includes(build.harm)}
                     <img
-                        src={`Image/Memories/Memory-${build.harm}-Icon-1.webp`}
+                        src={`Image/Memories/${build.harm}-1.webp`}
                         alt={build.harm}
                         draggable="true"
                         ondragstart={harmDragStart}

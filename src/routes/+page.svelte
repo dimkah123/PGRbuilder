@@ -221,7 +221,7 @@
                 b.mems.forEach((memName, i) => {
                     if (memName && MEMORY_NAMES.includes(memName)) {
                         criticalUrls.push(
-                            `Image/Memories/Memory-${memName}-Icon-${(i % 3) + 1}.webp`,
+                            `Image/Memories/${memName}-${(i % 3) + 1}.webp`,
                         );
                     }
                 });
@@ -238,7 +238,7 @@
                 // Harmony
                 if (b.harm && MEMORY_NAMES.includes(b.harm)) {
                     criticalUrls.push(
-                        `Image/Memories/Memory-${b.harm}-Icon-1.webp`,
+                        `Image/Memories/${b.harm}-1.webp`,
                     );
                 }
             }

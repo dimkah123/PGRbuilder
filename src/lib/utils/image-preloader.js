@@ -56,10 +56,10 @@ function getAllImageUrls() {
     Object.values(MEMORY_IMAGES).forEach(url => {
         if (url) {
             const norm = normalizeUrl(url);
-            if (norm.includes('-Icon-1.webp')) {
+            if (norm.endsWith('-1.webp')) {
                 urls.add(norm);
-                urls.add(norm.replace('-Icon-1.webp', '-Icon-2.webp'));
-                urls.add(norm.replace('-Icon-1.webp', '-Icon-3.webp'));
+                urls.add(norm.replace(/-1\.webp$/, '-2.webp'));
+                urls.add(norm.replace(/-1\.webp$/, '-3.webp'));
             } else {
                 urls.add(norm);
             }
@@ -70,8 +70,7 @@ function getAllImageUrls() {
     CHAR_DATABASE.forEach(char => {
         const key = char.enFrame || char.enName;
         if (key) {
-            const cleaned = key.replace(/\s+/g, "");
-            urls.add(`/Image/Characters/Head/Dialogue-${cleaned}-Icon.webp`);
+            urls.add(`/Image/Characters/Head/${key}-Head.webp`);
         }
     });
 
@@ -201,10 +200,10 @@ export function preloadMemoryImages() {
     const allUrls = [];
 
     defaultUrls.forEach(url => {
-        if (url && url.includes('-Icon-1.webp')) {
-            allUrls.push(url); // Icon-1
-            allUrls.push(url.replace('-Icon-1.webp', '-Icon-2.webp')); // Icon-2
-            allUrls.push(url.replace('-Icon-1.webp', '-Icon-3.webp')); // Icon-3
+        if (url && url.endsWith('-1.webp')) {
+            allUrls.push(url); // Slot 1
+            allUrls.push(url.replace(/-1\.webp$/, '-2.webp')); // Slot 2
+            allUrls.push(url.replace(/-1\.webp$/, '-3.webp')); // Slot 3
         } else {
             allUrls.push(url);
         }

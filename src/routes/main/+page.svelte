@@ -228,12 +228,11 @@
     ];
 
     // Build head icon path from frame name (or enName for collabs with no frame)
-    // Head files: Dialogue-{Frame}-Icon.webp (spaces removed)
+    // Head files: {Frame}-Head.webp
     function getHeadIcon(frame, name) {
         const key = frame || name;
         if (!key) return "";
-        const cleaned = key.replace(/\s+/g, "");
-        return `/Image/Characters/Head/Dialogue-${cleaned}-Icon.webp`;
+        return `/Image/Characters/Head/${key}-Head.webp`;
     }
 
     onMount(() => {
